@@ -1,0 +1,27 @@
+// Output
+// Int is Num
+// Num is not Int
+// [Int] is [Num]
+// Int is Text | Int
+// Bool is not Text | Int
+// 1
+// generic Num
+// generic other
+
+fun describe(value): Text {
+    if value is Num {
+        return "generic Num"
+    }
+    return "generic other"
+}
+
+main {
+    echo(1 is Num then "Int is Num" else "Int is not Num")
+    echo(1.5 is Int then "Num is Int" else "Num is not Int")
+    echo([1, 2] is [Num] then "[Int] is [Num]" else "[Int] is not [Num]")
+    echo(1 is Text | Int then "Int is Text | Int" else "Int is not Text | Int")
+    echo(true is Text | Int then "Bool is Text | Int" else "Bool is not Text | Int")
+    echo(1 is Num)
+    echo(describe(1))
+    echo(describe("a"))
+}

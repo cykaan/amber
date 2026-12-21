@@ -22,8 +22,8 @@ impl Is {
         let expr_type = self.expr.get_type();
         let has_side_effects = self.expr.analyze_control_flow().has_side_effects;
 
-        // If types are identical, it's always true
-        if expr_type == self.kind {
+        // If every value of the expression type belongs to the checked type, it's always true
+        if self.is_always_true() {
             return BoolAnalysis { known_value: Some(true), has_side_effects, ..BoolAnalysis::default() };
         }
 
@@ -33,6 +33,16 @@ impl Is {
         }
 
         BoolAnalysis { has_side_effects, ..BoolAnalysis::default() }
+    }
+
+    /// Identical types and subtypes, e.g. `Int` is `Num` or `Int` is `Int | Text`.
+    /// Unresolved generics only match themselves.
+    fn is_always_true(&self) -> bool {
+        let expr_type = self.expr.get_type();
+        expr_type == self.kind
+            || (!expr_type.has_generic()
+                && !self.kind.has_generic()
+                && expr_type.is_subset_of(&self.kind))
     }
 
     pub fn extract_facts(&self) -> (HashMap<String, Type>, HashMap<String, Type>) {
@@ -100,7 +110,7 @@ impl TranslateModule for Is {
         if self.expr.analyze_control_flow().has_side_effects {
             self.expr.translate(meta);
         }
-        if self.expr.get_type() == self.kind {
+        if self.is_always_true() {
             raw_fragment!("1")
         } else {
             raw_fragment!("0")
