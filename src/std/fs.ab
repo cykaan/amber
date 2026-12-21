@@ -114,6 +114,12 @@ fun temp_dirs_cleanup(): Null {
     }
 }
 
+// ksh runs an EXIT trap set inside a function when that function returns, so
+// there it has to be registered at the top level instead.
+if shellname() == "ksh" {
+    trust $ trap '{nameof(temp_dirs_cleanup)}' EXIT $
+}
+
 /// Create a temporary directory and return the path.
 /// Please note this does not respect _CS_DARWIN_USER_TEMP_DIR environment variable.
 ///
@@ -143,14 +149,16 @@ pub fun temp_dir_create(
         echo("Failed to make a temporary directory")
         fail(1)
     }
-    if auto_delete and shellname() != "ksh"  {
+    if auto_delete {
         if force_delete {
             temp_dirs_force_delete += [filename]
         } else {
             temp_dirs_delete += [filename]
         }
-        $ trap '{nameof(temp_dirs_cleanup)}' EXIT $ failed {
-            echo("Setting auto deletion fails. You must delete temporary dir {filename}.")
+        if shellname() != "ksh" {
+            $ trap '{nameof(temp_dirs_cleanup)}' EXIT $ failed {
+                echo("Setting auto deletion fails. You must delete temporary dir {filename}.")
+            }
         }
     }
     return filename

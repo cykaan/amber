@@ -696,6 +696,42 @@ fn test_cli_shebang_empty_string() {
   assert!(first_line.starts_with("#!/usr/bin/env"));
 }
 
+// Directories from `temp_dir_create` stay until the script ends, then auto delete removes them
+#[test]
+fn test_cli_temp_dir_auto_delete() {
+    let project = TempDir::new().expect("Failed to create project folder");
+    let main = project.path().join("main.ab");
+    std::fs::write(
+        &main,
+        r#"import { temp_dir_create, dir_exists } from "std/fs"
+
+main {
+    const forced = trust temp_dir_create("amber-auto-delete-XXXX", true, true)
+    const empty = trust temp_dir_create("amber-auto-delete-XXXX", true)
+    if dir_exists(forced) and dir_exists(empty) {
+        echo(forced)
+        echo(empty)
+    }
+}
+"#,
+    )
+    .expect("Failed to write main file");
+
+    let output = Command::new(amber_bin())
+        .arg("run")
+        .arg(&main)
+        .output()
+        .expect("Failed to run script");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let dirs: Vec<&str> = stdout.lines().collect();
+
+    assert_eq!(dirs.len(), 2, "Directories did not outlive temp_dir_create: {stdout}");
+    for dir in dirs {
+        assert!(dir.contains("amber-auto-delete-"), "Unexpected path: {dir}");
+        assert!(!Path::new(dir).exists(), "{dir} was not removed");
+    }
+}
+
 // Imports starting with `~/` read the module from the HOME folder
 #[test]
 fn test_cli_import_from_home_folder() {
