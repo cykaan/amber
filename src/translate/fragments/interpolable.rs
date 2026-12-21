@@ -94,7 +94,16 @@ impl InterpolableFragment {
             .collect();
         for (idx, part) in parts.into_iter().enumerate() {
             match part {
-                InterpolablePart::String(s) => result.push(self.translate_escaped_string(&s)),
+                InterpolablePart::String(s) => {
+                    let escaped = self.translate_escaped_string(&s);
+                    // `eval "..."` strips one level of escapes before the
+                    // assignment runs, so literal text needs another one.
+                    if is_string_literal && meta.eval_ctx {
+                        result.push(escape_for_eval(&escaped));
+                    } else {
+                        result.push(escaped);
+                    }
+                }
                 InterpolablePart::Interp(frag) => {
                     let rendered = match frag {
                         FragmentKind::Interpolable(mut interpolable) => {
@@ -164,6 +173,18 @@ impl InterpolableFragment {
         }
         result
     }
+}
+
+/// Escapes already rendered Bash so that it survives being passed to `eval` in double quotes.
+fn escape_for_eval(rendered: &str) -> String {
+    let mut result = String::with_capacity(rendered.len());
+    for c in rendered.chars() {
+        if matches!(c, '\\' | '"' | '$' | '`') {
+            result.push('\\');
+        }
+        result.push(c);
+    }
+    result
 }
 
 /// Scans a string to determine the quoting state, updating the state flags.
