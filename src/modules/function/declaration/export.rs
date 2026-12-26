@@ -19,8 +19,8 @@ const SHELL_NAMES: &[&str] = &[
     "readarray", "readonly", "return", "set", "setopt", "shift", "shopt", "source", "test", "trap",
     "true", "type", "typeset", "ulimit", "umask", "unalias", "unset", "unsetopt", "wait", "whence",
     // Commands
-    "awk", "cat", "clear", "cp", "doas", "id", "ls", "mkfifo", "mktemp", "mv", "rm", "sed", "seq",
-    "sleep", "sudo", "touch",
+    "awk", "cat", "clear", "cp", "doas", "id", "ls", "mkfifo", "mktemp", "mv", "paste", "rm", "sed",
+    "seq", "sleep", "sudo", "touch",
 ];
 
 /// Checks if the name looks like `name__0_v0`, which is how the compiled functions are called
