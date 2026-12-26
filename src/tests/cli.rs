@@ -811,8 +811,8 @@ greet; echo "status $?"
 echo "[$(double 21)]"
 list 0
 list 1
-items 0
 items 2
+items 0
 check ""; echo "status $?"
 check file; echo "status $?"
 "#;
@@ -825,8 +825,8 @@ check file; echo "status $?"
             "status 2\n",
             "[42]\n",
             "a b\nc\n",
-            "5\n",
             "a b\nc\n",
+            "5\n",
             "status 7\n",
             "file\nstatus 0\n",
         )

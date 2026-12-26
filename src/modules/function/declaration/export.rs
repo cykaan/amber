@@ -6,7 +6,8 @@ use crate::translate::fragments::{get_function_name, return_variable_name};
 use crate::{fragments, raw_fragment};
 use heraclitus_compiler::prelude::*;
 
-/// Reserved words, and builtins that the compiled script or its caller would lose, of the supported shells
+/// Names that the compiled script or its caller would lose: reserved words and builtins of the
+/// supported shells, and the commands that the compiler generates
 const SHELL_NAMES: &[&str] = &[
     // Reserved words
     "case", "coproc", "do", "done", "elif", "else", "end", "esac", "fi", "for", "foreach",
@@ -17,6 +18,9 @@ const SHELL_NAMES: &[&str] = &[
     "jobs", "kill", "let", "local", "mapfile", "nameref", "print", "printf", "pwd", "read",
     "readarray", "readonly", "return", "set", "setopt", "shift", "shopt", "source", "test", "trap",
     "true", "type", "typeset", "ulimit", "umask", "unalias", "unset", "unsetopt", "wait", "whence",
+    // Commands
+    "awk", "cat", "clear", "cp", "doas", "id", "ls", "mkfifo", "mktemp", "mv", "rm", "sed", "seq",
+    "sleep", "sudo", "touch",
 ];
 
 /// Checks if the name looks like `name__0_v0`, which is how the compiled functions are called
@@ -86,8 +90,12 @@ impl FunctionDeclaration {
         if export.return_type == Type::Null {
             body.push(raw_fragment!("{function} \"$@\""));
         } else {
-            body.push(raw_fragment!("{function} \"$@\" || return \"$?\""));
             let variable = return_variable_name(name, self.id, export.variant_id);
+            if matches!(export.return_type, Type::Union(_)) {
+                // Bash keeps the other elements when a text replaces the array of an earlier call
+                body.push(raw_fragment!("unset {variable}"));
+            }
+            body.push(raw_fragment!("{function} \"$@\" || return \"$?\""));
             // A union can hold an array, and reading any other value as an array works too
             let kind = match &export.return_type {
                 Type::Union(types) => types.iter().find(|kind| kind.is_array()).unwrap_or(&export.return_type),

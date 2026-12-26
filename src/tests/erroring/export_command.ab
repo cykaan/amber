@@ -1,0 +1,6 @@
+// Output
+// Function 'awk' cannot be exported, because the shell script already uses this name
+
+export fun awk(value: Num): Num {
+    return value * 2
+}
